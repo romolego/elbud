@@ -1,1 +1,1542 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head><meta charset="utf-8">
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>API Explorer · Электронный бюджет</title>
+  <style>
+    :root{
+      --bg:#f6f8fb;
+      --card:#fff;
+      --ink:#111827;
+      --muted:#6b7280;
+      --line:#e5e7eb;
+      --accent:#2563eb;
+      --accent2:#0ea5e9;
+      --ok:#0a7a2f;
+      --err:#a11;
+      --shadow:0 1px 2px rgba(0,0,0,.05);
+      --r:12px;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+    .wrap{max-width:1360px;margin:18px auto;padding:0 14px}
+    h1{margin:0 0 10px;font-size:18px}
+    .muted{color:var(--muted)}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+    .p16{padding:16px}
+    .p12{padding:12px}
+    .row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+    .row.top{align-items:flex-start}
+    .spacer{flex:1}
+    .sep{height:1px;background:var(--line);margin:12px 0}
+    label{display:block;font-size:12px;color:var(--muted);margin:0 0 6px}
+    input,select,textarea,button{
+      font:inherit;
+      border:1px solid var(--line);
+      border-radius:10px;
+      padding:9px 10px;
+      background:#fff;
+      color:var(--ink);
+    }
+    textarea{resize:vertical}
+    button{cursor:pointer}
+    .btn{padding:9px 12px;background:#fff}
+    .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+    .btn.secondary{background:#eef2ff;border-color:#c7d2fe;color:#1e3a8a}
+    .btn.ghost{background:#fff;border-color:var(--line)}
+    .btn.warn{background:#fff5f5;border-color:#fecaca;color:#991b1b}
+    .btn.small{padding:7px 10px;border-radius:10px}
+    .pill{
+      display:inline-block;
+      padding:2px 10px;
+      border:1px solid var(--line);
+      border-radius:999px;
+      background:#fff;
+      font-size:12px;
+      color:var(--muted);
+      white-space:nowrap;
+    }
+    .grid2{display:grid;grid-template-columns:1.35fr 1fr;gap:12px}
+    .grid3{display:grid;grid-template-columns:repeat(3, 1fr);gap:12px}
+    @media (max-width: 1100px){
+      .grid2{grid-template-columns:1fr}
+      .grid3{grid-template-columns:1fr}
+    }
+    .field{min-width:220px}
+    .field.wide{min-width:420px;flex:1}
+    .field.slim{min-width:140px}
+    .field.tiny{min-width:110px}
+    .hint{font-size:12px;color:var(--muted);margin-top:6px}
+    .mono{font-family:ui-monospace,SFMono-Regular,Consolas,Menlo,monospace;font-size:12px;white-space:pre}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+    th{position:sticky;top:0;background:#f8fafc;font-weight:600}
+    .scroll{max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:12px}
+    .scroll pre{margin:0}
+    .danger{color:var(--err)}
+    .ok{color:var(--ok)}
+    .small{font-size:12px}
+    .statsline{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .statsbox{
+      border:1px solid var(--line);
+      border-radius:12px;
+      padding:8px 10px;
+      background:#fff;
+      display:flex;
+      gap:10px;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+    .statsbox b{color:var(--ink)}
+    .sectionTitle{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      justify-content:space-between;
+    }
+    details summary{
+      cursor:pointer;
+      user-select:none;
+      list-style:none;
+      font-weight:600;
+    }
+    details summary::-webkit-details-marker{display:none}
+    details summary:before{
+      content:"▶";
+      display:inline-block;
+      margin-right:8px;
+      color:var(--muted);
+      transform:translateY(-1px);
+    }
+    details[open] summary:before{content:"▼"}
+    .kvList{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+    .kvRow{
+      display:grid;
+      grid-template-columns:1.2fr 1.8fr auto;
+      gap:10px;
+      align-items:end;
+    }
+    @media (max-width: 980px){
+      .kvRow{grid-template-columns:1fr}
+    }
+    .kvRow .btn.small{height:40px}
+    .rightActions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+    .toolbar{
+      display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;justify-content:space-between
+    }
+    .toolbar .left{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+    .toolbar .right{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+    .tagErr{color:var(--err);font-size:12px;margin-left:8px}
+    .tagOk{color:var(--ok);font-size:12px;margin-left:8px}
 
+    /* Модалка (мультивыбор) */
+    .modalOverlay{
+      position:fixed;inset:0;background:rgba(17,24,39,.45);
+      display:none;align-items:center;justify-content:center;padding:18px;z-index:9999;
+    }
+    .modal{
+      width:min(980px, 96vw);
+      max-height:min(80vh, 720px);
+      background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.18);
+      display:flex;flex-direction:column;overflow:hidden;
+    }
+    .modalHead{
+      padding:12px 14px;border-bottom:1px solid var(--line);
+      display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;
+    }
+    .modalHead .title{font-weight:700}
+    .modalBody{padding:12px 14px;overflow:auto}
+    .modalFoot{
+      padding:12px 14px;border-top:1px solid var(--line);
+      display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;
+    }
+    .listRow{
+      display:flex;gap:10px;align-items:flex-start;
+      padding:8px 6px;border-bottom:1px solid #f1f5f9;
+    }
+    .cbWrap{width:28px;flex:0 0 28px;padding-top:2px}
+    .valWrap{flex:1 1 auto;min-width:0}
+    .valMain{font-weight:600;word-break:break-word}
+    .valSub{font-size:12px;color:var(--muted);word-break:break-word;margin-top:2px}
+    .chips{
+      display:flex;gap:6px;flex-wrap:wrap;margin-top:6px
+    }
+    .chip{
+      display:inline-flex;gap:6px;align-items:center;
+      border:1px solid var(--line);background:#fff;border-radius:999px;padding:2px 8px;font-size:12px;color:var(--ink)
+    }
+    .chip .x{cursor:pointer;color:var(--muted)}
+    .stickyBottomActions{
+      position:sticky;bottom:0;background:linear-gradient(to top, rgba(246,248,251,.95), rgba(246,248,251,0));
+      padding:10px 0 0;margin-top:-6px
+    }
+    .kbd{
+      font-family:ui-monospace,SFMono-Regular,Consolas,Menlo,monospace;
+      font-size:12px;border:1px solid var(--line);border-bottom-color:#cbd5e1;background:#fff;border-radius:8px;padding:2px 6px;color:var(--muted)
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>API Explorer · Электронный бюджет</h1>
+
+  <div class="card p16">
+    <div class="toolbar">
+      <div class="left" style="flex:1">
+        <div class="field wide" style="flex:1">
+          <label>Источник (URL)</label>
+          <input id="baseUrl" placeholder="https://budget.gov.ru/epbs/registry/<КОД>/data"/>
+          <div class="hint">Рекомендуемый формат: <span class="kbd">.../epbs/registry/&lt;КОД&gt;/data</span> + query-параметры ниже.</div>
+        </div>
+
+        <button id="btnProcess" class="btn secondary">Обработать данные</button>
+        <button id="btnRunTop" class="btn primary">Выполнить запрос</button>
+      </div>
+
+      <div class="right">
+        <button id="btnCols" class="btn">Колонки</button>
+        <button id="btnExportCsv" class="btn">Экспорт CSV</button>
+        <button id="btnExportFilters" class="btn">Экспорт фильтров (JSON)</button>
+        <button id="btnExportSnapshot" class="btn">Экспорт SNAPSHOT</button>
+        <button id="btnReset" class="btn warn">Сброс</button>
+      </div>
+    </div>
+
+    <div class="sep"></div>
+
+    <div class="row">
+      <div class="statsbox">
+        <span>Всего записей: <b id="stTotal">—</b></span>
+        <span>/</span>
+        <span>Показаны: <b id="stFromTo">—</b></span>
+      </div>
+      <div class="statsbox">
+        <span>Страниц: <b id="stPages">—</b></span>
+        <span>Текущая страница: <b id="stPageNum">—</b></span>
+      </div>
+
+      <span class="spacer"></span>
+
+      <div class="field slim">
+        <label>Строк на странице</label>
+        <select id="pageSize">
+          <option value="all">Все</option>
+          <option value="10">10</option>
+          <option value="50">50</option>
+          <option value="100" selected>100</option>
+          <option value="200">200</option>
+          <option value="500">500</option>
+          <option value="1000">1000</option>
+        </select>
+      </div>
+
+      <div class="field slim">
+        <label>Страница</label>
+        <input id="pageNum" type="number" min="1" value="1" />
+      </div>
+      <button id="btnGoPage" class="btn">Перейти</button>
+      <button id="btnPrev" class="btn">←</button>
+      <button id="btnNext" class="btn">→</button>
+    </div>
+
+    <div class="hint" style="margin-top:10px">
+      «Обработать данные» — подгружает 1 страницу и готовит список колонок + справочник значений (для мультифильтров).<br/>
+      «Выполнить запрос» — строит таблицу по текущим параметрам/фильтрам и выбранным колонкам.
+      <span id="msgTop" class="tagErr"></span>
+    </div>
+
+    <details style="margin-top:12px">
+      <summary>Список ссылок <span class="pill">опционально</span></summary>
+      <div style="margin-top:10px" class="grid2">
+        <div>
+          <label>Ссылки (по одной в строке; допускаются ; и пробелы)</label>
+          <textarea id="urlList" rows="4" placeholder="https://budget.gov.ru/epbs/registry/7710568760-OUTLAYNP/data?..."></textarea>
+          <div class="row" style="margin-top:8px;align-items:flex-end">
+            <button id="btnApplyList" class="btn">Применить список</button>
+            <span class="muted">В списке: <b id="urlCount">0</b></span>
+          </div>
+        </div>
+        <div>
+          <label>Выбор ссылки из списка</label>
+          <select id="urlSelect">
+            <option value="">— список пуст —</option>
+          </select>
+          <div class="hint">Выбранная ссылка подставляется в «Источник (URL)».</div>
+        </div>
+      </div>
+    </details>
+
+    <details open style="margin-top:12px">
+      <summary>Настройки по умолчанию <span class="pill">из инструкции</span></summary>
+      <div class="grid3" style="margin-top:10px">
+        <div class="field">
+          <label>Сортировка (поле) (sortField)</label>
+          <input id="defSortField" placeholder="например: performed" />
+        </div>
+        <div class="field">
+          <label>Сортировка (направление) (sortDir)</label>
+          <select id="defSortDir">
+            <option value="">—</option>
+            <option value="ASC">ASC</option>
+            <option value="DESC">DESC</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Смещение (offset)</label>
+          <input id="defOffset" placeholder="обычно пусто" />
+        </div>
+        <div class="field wide" style="grid-column:1 / -1">
+          <label>Блоки данных (blocks)</label>
+          <input id="defBlocks" />
+          <div class="hint">Для OUTLAYNP обычно используются блоки: <span class="kbd">info,subbo,oktmo,outlay,territory</span> (и др. — по необходимости).</div>
+        </div>
+      </div>
+    </details>
+
+    <details open style="margin-top:12px">
+      <summary>Шаблоны filter-параметров <span class="pill">для быстрого добавления</span></summary>
+      <div class="row" style="margin-top:10px;align-items:flex-end">
+        <div class="field wide" style="flex:1">
+          <label>Выберите шаблон</label>
+          <select id="tplSelect"></select>
+          <div class="hint">Шаблон добавляет ключ в «Ручные параметры запроса». Один ключ нельзя добавить дважды.</div>
+        </div>
+        <button id="btnTplAdd" class="btn">Добавить</button>
+        <span id="tplMsg" class="tagErr"></span>
+      </div>
+    </details>
+
+    <details open style="margin-top:12px">
+      <summary>Ручные параметры запроса <span class="pill">ключ → значение</span></summary>
+      <div class="row" style="margin-top:10px;align-items:flex-end">
+        <button id="btnAddParam" class="btn small">+ добавить параметр</button>
+        <span id="paramMsg" class="tagErr"></span>
+      </div>
+      <div id="paramList" class="kvList"></div>
+    </details>
+
+    <details open style="margin-top:12px">
+      <summary>Фильтры по данным <span class="pill">мультивыбор</span></summary>
+
+      <div class="row" style="margin-top:10px;align-items:flex-end">
+        <div class="field slim">
+          <label>Сканировать страниц для справочника</label>
+          <input id="scanPages" type="number" min="1" value="10"/>
+          <div class="hint">Сбор значений идёт по выборке страниц (для формирования списков).</div>
+        </div>
+        <div class="field slim">
+          <label>Пауза между запросами (мс)</label>
+          <input id="scanDelay" type="number" min="0" value="80"/>
+        </div>
+        <button id="btnScanValues" class="btn secondary">Собрать значения</button>
+        <span class="muted">Готово: полей=<b id="scanFieldsDone">0</b></span>
+        <span id="scanMsg" class="tagErr"></span>
+      </div>
+
+      <div class="sep"></div>
+
+      <div class="row" style="align-items:flex-end">
+        <button id="btnAddFilter" class="btn small">+ добавить фильтр</button>
+        <span class="muted">Фильтр выбирает значения через отдельное окно (чекбоксы + поиск).</span>
+      </div>
+      <div id="filterList" class="kvList"></div>
+
+      <div class="stickyBottomActions">
+        <div class="row" style="justify-content:flex-end;align-items:flex-end">
+          <button id="btnRunBottom" class="btn primary">Пересобрать таблицу</button>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <div class="card p16" style="margin-top:12px">
+    <div class="sectionTitle">
+      <div class="row" style="align-items:flex-end">
+        <b>Результаты</b>
+        <span class="muted">·</span>
+        <span class="muted" id="docCode">—</span>
+        <span id="err" class="danger"></span>
+      </div>
+      <div class="row" style="align-items:flex-end">
+        <div class="field slim">
+          <label>Колонки (в таблице)</label>
+          <select id="colsMode">
+            <option value="selected" selected>Выбранные</option>
+            <option value="all">Все</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="hint" style="margin-top:6px">
+      Если «Сырые данные» есть, а таблица пустая — проверьте: (1) ответ содержит массив <span class="kbd">data</span>, (2) включены колонки (режим «Все» или выбраны конкретные).
+    </div>
+
+    <div style="margin-top:10px" class="scroll">
+      <table>
+        <thead><tr id="thead"></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card p16" style="margin-top:12px">
+    <div class="row" style="justify-content:space-between;align-items:flex-end">
+      <b>Сырые данные</b>
+      <span class="muted" id="bytes">—</span>
+    </div>
+    <div class="scroll" style="max-height:260px;margin-top:10px">
+      <pre id="raw" class="mono"></pre>
+    </div>
+  </div>
+</div>
+
+<!-- Модалка выбора значений -->
+<div id="modalOverlay" class="modalOverlay">
+  <div class="modal">
+    <div class="modalHead">
+      <div style="min-width:240px">
+        <div class="title" id="modalTitle">Выбор значений</div>
+        <div class="hint" id="modalSub">—</div>
+      </div>
+      <div class="spacer"></div>
+      <div style="min-width:260px;flex:1">
+        <label>Поиск</label>
+        <input id="modalSearch" placeholder="введите часть значения"/>
+      </div>
+      <button id="modalSelectAll" class="btn small">Выбрать все (по фильтру)</button>
+      <button id="modalClearAll" class="btn small">Очистить</button>
+    </div>
+    <div class="modalBody">
+      <div id="modalList"></div>
+    </div>
+    <div class="modalFoot">
+      <button id="modalCancel" class="btn">Отмена</button>
+      <button id="modalApply" class="btn primary">Применить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const $ = s => document.querySelector(s);
+
+  // Верх: источник и действия
+  const baseUrl = $("#baseUrl");
+  const btnProcess = $("#btnProcess");
+  const btnRunTop = $("#btnRunTop");
+  const btnRunBottom = $("#btnRunBottom");
+  const msgTop = $("#msgTop");
+
+  // Список ссылок
+  const urlList = $("#urlList");
+  const btnApplyList = $("#btnApplyList");
+  const urlSelect = $("#urlSelect");
+  const urlCount = $("#urlCount");
+
+  // Навигация
+  const pageSize = $("#pageSize");
+  const pageNum = $("#pageNum");
+  const btnGoPage = $("#btnGoPage");
+  const btnPrev = $("#btnPrev");
+  const btnNext = $("#btnNext");
+
+  // Дефолты
+  const defSortField = $("#defSortField");
+  const defSortDir = $("#defSortDir");
+  const defOffset = $("#defOffset");
+  const defBlocks = $("#defBlocks");
+
+  // Шаблоны
+  const tplSelect = $("#tplSelect");
+  const btnTplAdd = $("#btnTplAdd");
+  const tplMsg = $("#tplMsg");
+
+  // Ручные параметры
+  const btnAddParam = $("#btnAddParam");
+  const paramList = $("#paramList");
+  const paramMsg = $("#paramMsg");
+
+  // Фильтры по данным
+  const scanPages = $("#scanPages");
+  const scanDelay = $("#scanDelay");
+  const btnScanValues = $("#btnScanValues");
+  const scanFieldsDone = $("#scanFieldsDone");
+  const scanMsg = $("#scanMsg");
+  const btnAddFilter = $("#btnAddFilter");
+  const filterList = $("#filterList");
+
+  // Колонки/таблица
+  const btnCols = $("#btnCols");
+  const colsMode = $("#colsMode");
+  const thead = $("#thead");
+  const tbody = $("#tbody");
+  const err = $("#err");
+  const raw = $("#raw");
+  const bytes = $("#bytes");
+  const docCode = $("#docCode");
+
+  // Экспорт
+  const btnExportCsv = $("#btnExportCsv");
+  const btnExportFilters = $("#btnExportFilters");
+  const btnExportSnapshot = $("#btnExportSnapshot");
+  const btnReset = $("#btnReset");
+
+  // Статы
+  const stTotal = $("#stTotal");
+  const stFromTo = $("#stFromTo");
+  const stPages = $("#stPages");
+  const stPageNum = $("#stPageNum");
+
+  // Модалка
+  const modalOverlay = $("#modalOverlay");
+  const modalTitle = $("#modalTitle");
+  const modalSub = $("#modalSub");
+  const modalSearch = $("#modalSearch");
+  const modalList = $("#modalList");
+  const modalSelectAll = $("#modalSelectAll");
+  const modalClearAll = $("#modalClearAll");
+  const modalCancel = $("#modalCancel");
+  const modalApply = $("#modalApply");
+
+  // Состояние
+  let state = {
+    urls: [],
+    meta: { recordCount: null, pageCount: null, pageNum: 1, pageSize: 100 },
+    lastJson: null,
+    columns: [],         // все колонки (flatten)
+    selectedColumns: [], // какие показывать
+    // ручные параметры: {key, value}
+    params: [],
+    // фильтры: {colKey, colLabel, selectedValues:[], dictReady:boolean}
+    filters: [],
+    // справочник уникальных значений по колонкам: Map(colKey -> Set(values))
+    dict: new Map(),
+    // какой набор открыт в модалке
+    modalCtx: null
+  };
+
+  // ===== Предустановка по инструкции (OUTLAYNP) =====
+  // Набор «по умолчанию» — чтобы не набивать руками.
+  // При необходимости расширите здесь список параметров — логика сохранится.
+  defBlocks.value = "info,subbo,oktmo,outlay,territory";
+  defSortField.value = "";
+  defSortDir.value = "";
+  defOffset.value = "";
+
+  // ===== Шаблоны filter-параметров (быстрое добавление) =====
+  // ВАЖНО: это шаблоны для OUTLAYNP (по файлу/практике), без автозначений.
+  const templates = [
+    { key:"filterperiod",        label:"Период (filterperiod)",        hint:"Формат: 01102025 (ДДММГГГГ)"},
+    { key:"filterperiodicity",   label:"Периодичность (filterperiodicity)", hint:"M / Q / Y и т.п."},
+    { key:"blocks",              label:"Блоки данных (blocks)",        hint:"info,subbo,oktmo,outlay,territory"},
+    { key:"filternationproject", label:"Нацпроект (filternationproject)", hint:"Код: Ю6, И4, ..."},
+    { key:"filtercodestr",       label:"Код строки (filtercodestr)",   hint:"Обычно 200 (Расходы бюджета - всего)"},
+    { key:"filterrzprcode",      label:"Раздел/подраздел (filterrzprcode)", hint:"Например 0702"},
+    { key:"filterkcsrcode",      label:"КЦСР (filterkcsrcode)",        hint:"Например 022Ю650501"},
+    { key:"filterkvrcode",       label:"КВР (filterkvrcode)",          hint:"Например 611"},
+    { key:"filterkvsrcode",      label:"КВСР (filterkvsrcode)",        hint:"Например 000 / ***"},
+    { key:"filtersubbo.focode",  label:"Код органа (filtersubbo.focode)", hint:"Например 04630428"},
+    { key:"filtersubbo.foname",  label:"Орган/ведомство (filtersubbo.foname)", hint:"Текстовое значение"},
+    { key:"filterterritory.id",  label:"Территория (ID) (filterterritory.id)", hint:"Например 84663"},
+    { key:"filteroktmo.oktmocode", label:"ОКТМО (код) (filteroktmo.oktmocode)", hint:"Обычно код ОКТМО"},
+  ];
+
+  function fillTemplates(){
+    tplSelect.innerHTML = `<option value="">— выбрать —</option>` + templates.map((t,i)=>
+      `<option value="${i}">${esc(t.label)}</option>`
+    ).join("");
+  }
+  fillTemplates();
+
+  // ===== Служебные =====
+  function esc(s){
+    return String(s ?? "").replace(/[&<>"']/g, m => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"
+    }[m]));
+  }
+  function fmtBytes(n){
+    if (!Number.isFinite(n)) return "—";
+    const u = ["B","KB","MB","GB"];
+    let i=0; while(n>=1024 && i<u.length-1){ n/=1024; i++; }
+    return n.toFixed(1)+" "+u[i];
+  }
+  function parseUrlsText(txt){
+    const parts = (txt||"").split(/[\n;,\s]+/).map(s=>s.trim()).filter(Boolean);
+    const uniq=[];
+    for(let s of parts){
+      if (s.startsWith('"') && s.endsWith('"') && s.length>2) s=s.slice(1,-1).trim();
+      if (!/^https?:\/\//i.test(s)) continue;
+      if (!uniq.includes(s)) uniq.push(s);
+    }
+    return uniq;
+  }
+  function extractCode(urlStr){
+    try{
+      const u = new URL(urlStr);
+      const parts = u.pathname.split("/").filter(Boolean);
+      const idx = parts.findIndex(p=>p==="registry");
+      if (idx>=0 && parts[idx+1]) return parts[idx+1];
+      return "";
+    }catch(e){ return ""; }
+  }
+
+  function resetViewOnly(){
+    err.textContent = "";
+    raw.textContent = "";
+    bytes.textContent = "—";
+    thead.innerHTML = "";
+    tbody.innerHTML = "";
+    stTotal.textContent = "—";
+    stFromTo.textContent = "—";
+    stPages.textContent = "—";
+    stPageNum.textContent = "—";
+    docCode.textContent = extractCode(baseUrl.value||"") || "—";
+  }
+
+  function setMsgTop(text, ok=false){
+    msgTop.textContent = text ? (" · " + text) : "";
+    msgTop.className = ok ? "tagOk" : "tagErr";
+  }
+
+  // ===== Ручные параметры =====
+  function renderParams(){
+    paramList.innerHTML = "";
+    if (!state.params.length){
+      paramList.innerHTML = `<div class="hint">Параметры отсутствуют.</div>`;
+      return;
+    }
+    for (let i=0;i<state.params.length;i++){
+      const p = state.params[i];
+      const row = document.createElement("div");
+      row.className = "kvRow";
+      row.innerHTML = `
+        <div>
+          <label>Параметр (key)</label>
+          <input data-k="${i}" class="pKey" value="${esc(p.key)}" placeholder="например: filterperiod"/>
+        </div>
+        <div>
+          <label>Значение (value)</label>
+          <input data-v="${i}" class="pVal" value="${esc(p.value)}" placeholder="например: 01102025"/>
+          <div class="hint">${p.hint ? esc(p.hint) : ""}</div>
+        </div>
+        <button class="btn small pDel" data-del="${i}">Удалить</button>
+      `;
+      paramList.appendChild(row);
+    }
+
+    paramList.querySelectorAll(".pKey").forEach(inp=>{
+      inp.addEventListener("input", ()=>{
+        const idx = +inp.getAttribute("data-k");
+        state.params[idx].key = inp.value.trim();
+      });
+    });
+    paramList.querySelectorAll(".pVal").forEach(inp=>{
+      inp.addEventListener("input", ()=>{
+        const idx = +inp.getAttribute("data-v");
+        state.params[idx].value = inp.value;
+      });
+    });
+    paramList.querySelectorAll(".pDel").forEach(btn=>{
+      btn.addEventListener("click", ()=>{
+        const idx = +btn.getAttribute("data-del");
+        state.params.splice(idx,1);
+        renderParams();
+      });
+    });
+  }
+
+  function hasParamKey(key){
+    const k = (key||"").trim();
+    if (!k) return false;
+    return state.params.some(p => (p.key||"").trim() === k);
+  }
+
+  btnAddParam.addEventListener("click", ()=>{
+    paramMsg.textContent = "";
+    state.params.push({ key:"", value:"", hint:"" });
+    renderParams();
+  });
+
+  btnTplAdd.addEventListener("click", ()=>{
+    tplMsg.textContent = "";
+    const idx = tplSelect.value ? +tplSelect.value : -1;
+    if (!(idx>=0)) { tplMsg.textContent = "Выберите шаблон."; return; }
+    const t = templates[idx];
+    if (hasParamKey(t.key)){
+      tplMsg.textContent = "Этот параметр уже добавлен (дубли запрещены).";
+      return;
+    }
+    state.params.push({ key:t.key, value:"", hint:t.hint || "" });
+    renderParams();
+  });
+
+  // ===== Фильтры по данным =====
+  function renderFilters(){
+    filterList.innerHTML = "";
+    if (!state.filters.length){
+      filterList.innerHTML = `<div class="hint">Фильтры отсутствуют. Нажмите «+ добавить фильтр».</div>`;
+      return;
+    }
+
+    for (let i=0;i<state.filters.length;i++){
+      const f = state.filters[i];
+
+      const row = document.createElement("div");
+      row.className = "kvRow";
+      const selectedCount = (f.selectedValues||[]).length;
+
+      row.innerHTML = `
+        <div>
+          <label>Поле фильтра (column)</label>
+          <select class="fCol" data-i="${i}"></select>
+          <div class="hint">${f.dictReady ? "Справочник значений: готов" : "Справочник значений: не собран (нажмите «Собрать значения»)."}</div>
+        </div>
+
+        <div>
+          <label>Значения (мультивыбор)</label>
+          <input class="fVals" data-i="${i}" readonly value="${selectedCount ? ("выбрано: "+selectedCount) : ""}" placeholder="не выбрано"/>
+          <div class="chips" id="chips_${i}"></div>
+          <div class="hint">Окно выбора открывается отдельно; поддерживает поиск и чекбоксы.</div>
+        </div>
+
+        <div class="row" style="gap:8px;align-items:flex-end;justify-content:flex-end">
+          <button class="btn small fPick" data-i="${i}">Выбрать</button>
+          <button class="btn small fClear" data-i="${i}">Очистить</button>
+          <button class="btn small fDel" data-i="${i}">×</button>
+        </div>
+      `;
+
+      filterList.appendChild(row);
+
+      // chips (первые 6)
+      const chips = row.querySelector("#chips_"+i);
+      const show = (f.selectedValues||[]).slice(0,6);
+      chips.innerHTML = show.map(v => `<span class="chip">${esc(v)} <span class="x" data-x="${i}|${escAttr(v)}">×</span></span>`).join("")
+        + ((f.selectedValues||[]).length>6 ? `<span class="muted small">+${(f.selectedValues||[]).length-6}</span>` : "");
+
+      chips.querySelectorAll(".x").forEach(x=>{
+        x.addEventListener("click", ()=>{
+          const [idxStr, val] = x.getAttribute("data-x").split("|");
+          const idx = +idxStr;
+          state.filters[idx].selectedValues = (state.filters[idx].selectedValues||[]).filter(z => z !== unescAttr(val));
+          renderFilters();
+        });
+      });
+
+      // fill select options for columns
+      const sel = row.querySelector(".fCol");
+      sel.innerHTML = `<option value="">— выбрать колонку —</option>` + state.columns.map(c=>{
+        const label = columnLabel(c);
+        const txt = `${label} (${c})`;
+        return `<option value="${escAttr(c)}"${c===f.colKey ? " selected":""}>${esc(txt)}</option>`;
+      }).join("");
+
+      sel.addEventListener("change", ()=>{
+        const idx = +sel.getAttribute("data-i");
+        state.filters[idx].colKey = sel.value;
+        state.filters[idx].colLabel = columnLabel(sel.value);
+        state.filters[idx].selectedValues = [];
+        renderFilters();
+      });
+
+      row.querySelector(".fPick").addEventListener("click", ()=>{
+        const idx = +row.querySelector(".fPick").getAttribute("data-i");
+        const fk = state.filters[idx].colKey;
+        if (!fk){ scanMsg.textContent = "Сначала выберите колонку фильтра."; return; }
+        openModalForFilter(idx);
+      });
+
+      row.querySelector(".fClear").addEventListener("click", ()=>{
+        const idx = +row.querySelector(".fClear").getAttribute("data-i");
+        state.filters[idx].selectedValues = [];
+        renderFilters();
+      });
+
+      row.querySelector(".fDel").addEventListener("click", ()=>{
+        const idx = +row.querySelector(".fDel").getAttribute("data-i");
+        state.filters.splice(idx,1);
+        renderFilters();
+      });
+    }
+  }
+
+  btnAddFilter.addEventListener("click", ()=>{
+    scanMsg.textContent = "";
+    state.filters.push({ colKey:"", colLabel:"", selectedValues:[], dictReady:false });
+    renderFilters();
+  });
+
+  // ===== Колонки =====
+  function columnLabel(col){
+    // Русские подписи (минимальный словарь; расширяйте при необходимости)
+    const map = {
+      "period":"Период",
+      "periodicity":"Периодичность",
+      "nationproject":"Нацпроект (код)",
+      "codestr":"Код строки",
+      "kcsrcode":"КЦСР",
+      "kvrcode":"КВР",
+      "kvsrcode":"КВСР",
+      "rzprcode":"Раздел/подраздел",
+      "approvedbn":"План (approvedbn)",
+      "performed":"Исполнено (performed)",
+      "notexecassign":"Неисполнено (notexecassign)",
+      "isleaf":"Признак leaf (isleaf)",
+      "blockSubbo.foname":"Орган/ведомство",
+      "blockSubbo.focode":"Код органа",
+      "blockSubbo.budget":"Бюджет",
+      "blockSubbo.codesub":"Код субъекта отчётности (codesub)",
+      "blockTerritory.name":"Территория (наименование)",
+      "blockTerritory.id":"Территория (ID)",
+      "blockTerritory.code":"Территория (код)",
+      "blockOktmo.oktmocode":"ОКТМО (код)",
+      "blockOktmo.oktmoname":"ОКТМО (наименование)",
+      "blockOutlay.name":"Вид расхода (наименование)",
+      "blockOutlay.id":"Вид расхода (ID)",
+      "blockOutlay.code":"Вид расхода (код)"
+    };
+    if (map[col]) return map[col];
+    // если вложенный: blockX.y
+    if (/^block[A-Za-z]+\.name$/.test(col)) return "Наименование ("+col+")";
+    return "Поле";
+  }
+
+  function openColumnsPicker(){
+    if (!state.columns.length){
+      alert("Сначала нажмите «Обработать данные» (чтобы подтянуть список колонок).");
+      return;
+    }
+    // простая логика: переключатель «режим: выбранные/все»
+    const mode = colsMode.value;
+    if (mode === "all"){
+      state.selectedColumns = [...state.columns];
+      alert("Режим «Все»: таблица будет строиться со всеми колонками.");
+    } else {
+      // выберем базовый набор по умолчанию (если пусто)
+      if (!state.selectedColumns.length){
+        const preferred = [
+          "period","periodicity","nationproject",
+          "blockSubbo.foname","blockSubbo.focode",
+          "blockOktmo.oktmoname",
+          "blockTerritory.name",
+          "blockOutlay.name",
+          "approvedbn","performed","notexecassign",
+          "kcsrcode","kvrcode","kvsrcode","rzprcode","codestr","isleaf"
+        ];
+        state.selectedColumns = preferred.filter(c => state.columns.includes(c));
+      }
+      // быстрая настройка через prompt (чтобы не раздувать UI)
+      const current = state.selectedColumns.join(", ");
+      const all = state.columns.join(", ");
+      const v = prompt(
+        "Введите список колонок через запятую.\n\nТекущие:\n" + current + "\n\nДоступные:\n" + all,
+        current
+      );
+      if (v == null) return;
+      const wanted = v.split(",").map(s=>s.trim()).filter(Boolean);
+      state.selectedColumns = wanted.filter(c => state.columns.includes(c));
+      alert("Сохранено. Колонок: " + state.selectedColumns.length);
+    }
+  }
+
+  btnCols.addEventListener("click", openColumnsPicker);
+
+  colsMode.addEventListener("change", ()=>{
+    // при переключении в «Все» не теряем выбранные — просто будем использовать all при рендере
+  });
+
+  // ===== Список ссылок =====
+  btnApplyList.addEventListener("click", ()=>{
+    const list = parseUrlsText(urlList.value);
+    state.urls = list;
+    urlCount.textContent = String(list.length);
+    urlSelect.innerHTML = list.length
+      ? list.map((u,i)=>`<option value="${escAttr(u)}">${esc((i+1)+". "+u)}</option>`).join("")
+      : `<option value="">— список пуст —</option>`;
+    if (list.length){
+      urlSelect.value = list[0];
+      baseUrl.value = list[0];
+      docCode.textContent = extractCode(baseUrl.value) || "—";
+      resetViewOnly();
+    }
+  });
+
+  urlSelect.addEventListener("change", ()=>{
+    if (!urlSelect.value) return;
+    baseUrl.value = urlSelect.value;
+    docCode.textContent = extractCode(baseUrl.value) || "—";
+    resetViewOnly();
+  });
+
+  // ===== Запросы (build URL) =====
+  function buildUrlForFetch(targetPageNum1){
+    const urlStr = (baseUrl.value || "").trim();
+    if (!urlStr) throw new Error("Источник (URL) пуст.");
+
+    let u;
+    try { u = new URL(urlStr); } catch(e){ throw new Error("Некорректный URL."); }
+
+    // pageNum (1-based)
+    const pNum = Number.isFinite(targetPageNum1) ? targetPageNum1 : (+pageNum.value || 1);
+    const psVal = pageSize.value;
+
+    // pagesize: "all" — только если известен recordCount и он не слишком велик
+    let ps;
+    if (psVal === "all"){
+      const rc = state.meta.recordCount;
+      if (!Number.isFinite(rc) || rc == null){
+        // если recordCount неизвестен — ставим 1000 и предупреждаем
+        ps = 1000;
+        setMsgTop("«Все» недоступно без recordCount — временно pageSize=1000", false);
+      } else {
+        // разумный лимит, чтобы не завалить браузер/сервер
+        const CAP = 50000;
+        ps = Math.min(rc, CAP);
+        if (rc > CAP){
+          setMsgTop("«Все» ограничено: pageSize=" + CAP + " (записей больше)", false);
+        } else {
+          setMsgTop("", true);
+        }
+      }
+    } else {
+      ps = parseInt(psVal, 10) || 100;
+    }
+
+    u.searchParams.set("pageNum", String(pNum));
+    u.searchParams.set("pageSize", String(ps));
+
+    // defaults
+    if (defOffset.value.trim()) u.searchParams.set("offset", defOffset.value.trim());
+    else u.searchParams.delete("offset");
+
+    if (defSortField.value.trim()) u.searchParams.set("sortField", defSortField.value.trim());
+    else u.searchParams.delete("sortField");
+
+    if (defSortDir.value) u.searchParams.set("sortDir", defSortDir.value);
+    else u.searchParams.delete("sortDir");
+
+    if (defBlocks.value.trim()) u.searchParams.set("blocks", defBlocks.value.trim());
+    else u.searchParams.delete("blocks");
+
+    // manual params (key->value). Запрещаем дубли по ключу в итоговом URL: последнее значение перезапишет.
+    for (const p of state.params){
+      const k = (p.key||"").trim();
+      if (!k) continue;
+      u.searchParams.set(k, p.value ?? "");
+    }
+
+    // filters by data (в URL как filter<...> по ключу поля)
+    // принцип: если колонка "a.b" — попробуем map -> filter + (a without "block") + "." + b
+    // + для частных OUTLAYNP: blockSubbo.foname -> filtersubbo.foname; blockTerritory.id -> filterterritory.id; blockOktmo.oktmoname -> filteroktmo.oktmoname
+    for (const f of state.filters){
+      if (!f.colKey) continue;
+      const vals = (f.selectedValues||[]).filter(v => String(v).trim() !== "");
+      if (!vals.length) continue;
+
+      const filterKey = colToFilterKey(f.colKey);
+      // API, как правило, принимает одно значение; для мультивыбора используем повторяющиеся параметры:
+      // key=v1&key=v2...
+      // URLSearchParams.set перезапишет, поэтому делаем delete + append
+      u.searchParams.delete(filterKey);
+      for (const v of vals){
+        u.searchParams.append(filterKey, String(v));
+      }
+    }
+
+    return u.toString();
+  }
+
+  function colToFilterKey(col){
+    // Явные маппинги под OUTLAYNP
+    const m = {
+      "blockSubbo.foname":"filtersubbo.foname",
+      "blockSubbo.focode":"filtersubbo.focode",
+      "blockSubbo.codesub":"filtersubbo.codesub",
+      "blockTerritory.id":"filterterritory.id",
+      "blockTerritory.code":"filterterritory.code",
+      "blockTerritory.name":"filterterritory.name",
+      "blockOktmo.oktmocode":"filteroktmo.oktmocode",
+      "blockOktmo.oktmoname":"filteroktmo.oktmoname",
+      "nationproject":"filternationproject",
+      "period":"filterperiod",
+      "periodicity":"filterperiodicity",
+      "codestr":"filtercodestr",
+      "kcsrcode":"filterkcsrcode",
+      "kvrcode":"filterkvrcode",
+      "kvsrcode":"filterkvsrcode",
+      "rzprcode":"filterrzprcode"
+    };
+    if (m[col]) return m[col];
+
+    // fallback:
+    if (col.includes(".")){
+      const [a,b] = col.split(".");
+      const a2 = a.replace(/^block/i,"").toLowerCase();
+      return "filter" + a2 + "." + b;
+    }
+    return "filter" + col;
+  }
+
+  // ===== Fetch + parse =====
+  async function fetchJson(url){
+    const res = await fetch(url, { credentials:"omit" });
+    if (!res.ok){
+      const t = await res.text().catch(()=> "");
+      throw new Error("HTTP " + res.status + (t ? (" · " + t.slice(0,140)) : ""));
+    }
+    const buf = await res.arrayBuffer();
+    bytes.textContent = fmtBytes(buf.byteLength);
+    const text = new TextDecoder("utf-8").decode(new Uint8Array(buf));
+    try{
+      return { json: JSON.parse(text), rawText:text };
+    }catch(e){
+      raw.textContent = text;
+      throw new Error("Ответ не JSON (возможно XML/CSV).");
+    }
+  }
+
+  function collectColumns(rows){
+    const set = new Set();
+    for (const r of rows){
+      for (const k of Object.keys(r)) set.add(k);
+      for (const k of Object.keys(r)){
+        const v = r[k];
+        if (v && typeof v === "object" && !Array.isArray(v)){
+          for (const k2 of Object.keys(v)) set.add(`${k}.${k2}`);
+        }
+      }
+    }
+    // Стабильный порядок: важные -> остальные
+    const pref = [
+      "period","periodicity",
+      "nationproject","codestr",
+      "blockSubbo.foname","blockSubbo.focode","blockSubbo.budget","blockSubbo.codesub",
+      "blockOktmo.oktmocode","blockOktmo.oktmoname",
+      "blockTerritory.id","blockTerritory.code","blockTerritory.name",
+      "blockOutlay.id","blockOutlay.code","blockOutlay.name",
+      "approvedbn","performed","notexecassign","isleaf",
+      "kcsrcode","kvrcode","kvsrcode","rzprcode"
+    ];
+    const rest = [...set].filter(x=>!pref.includes(x)).sort();
+    return pref.filter(x=>set.has(x)).concat(rest);
+  }
+
+  function flattenOnce(obj){
+    const out = {};
+    for (const [k,v] of Object.entries(obj)){
+      if (v && typeof v === "object" && !Array.isArray(v)){
+        for (const [k2,v2] of Object.entries(v)){
+          out[`${k}.${k2}`] = valToStr(v2);
+        }
+      } else {
+        out[k] = valToStr(v);
+      }
+    }
+    return out;
+  }
+  function valToStr(v){
+    if (v == null) return "";
+    if (Array.isArray(v)) return v.map(x=>valToStr(x)).join("; ");
+    if (typeof v === "object") return JSON.stringify(v);
+    return String(v);
+  }
+
+  function renderTable(json){
+    const rows = Array.isArray(json.data) ? json.data : [];
+    state.lastJson = json;
+
+    // meta
+    const rc = num(json.recordCount);
+    const pc = num(json.pageCount);
+    const pn = num(json.pageNum);
+    const ps = num(json.pageSize);
+
+    state.meta.recordCount = isNaN(rc) ? state.meta.recordCount : rc;
+    state.meta.pageCount = isNaN(pc) ? state.meta.pageCount : pc;
+    state.meta.pageNum = isNaN(pn) ? state.meta.pageNum : pn;
+    state.meta.pageSize = isNaN(ps) ? state.meta.pageSize : ps;
+
+    stTotal.textContent = isNaN(rc) ? "—" : String(rc);
+    stPages.textContent = isNaN(pc) ? "—" : String(pc);
+    stPageNum.textContent = isNaN(pn) ? "—" : String(pn);
+
+    if (!isNaN(rc) && !isNaN(pn) && !isNaN(ps)){
+      const from = (pn-1)*ps + 1;
+      const to = Math.min(pn*ps, rc);
+      stFromTo.textContent = (rc===0) ? "0" : (from + "–" + to);
+    } else {
+      stFromTo.textContent = "—";
+    }
+
+    // columns
+    if (!state.columns.length){
+      state.columns = collectColumns(rows);
+      if (!state.selectedColumns.length){
+        state.selectedColumns = [...state.columns]; // чтобы сразу показывало, без пустой таблицы
+      }
+      scanFieldsDone.textContent = String(state.columns.length);
+      renderFilters();
+    }
+
+    // choose columns to render
+    const colsToUse = (colsMode.value === "all") ? state.columns : (state.selectedColumns.length ? state.selectedColumns : state.columns);
+
+    // render
+    thead.innerHTML = colsToUse.map(c => `<th>${esc(columnLabel(c))} <span class="muted">(${esc(c)})</span></th>`).join("");
+
+    if (!rows.length){
+      tbody.innerHTML = `<tr><td colspan="${colsToUse.length}">Нет строк (проверьте фильтры или параметры запроса).</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = rows.map(r=>{
+      const flat = flattenOnce(r);
+      return "<tr>" + colsToUse.map(c => `<td>${esc(flat[c] ?? "")}</td>`).join("") + "</tr>";
+    }).join("");
+  }
+
+  function num(v){
+    const n = Number(v);
+    return Number.isFinite(n) ? n : NaN;
+  }
+
+  // ===== Процессинг: подтянуть колонки и 1 страницу =====
+  async function processData(){
+    setMsgTop("");
+    err.textContent = "";
+    scanMsg.textContent = "";
+    tplMsg.textContent = "";
+    paramMsg.textContent = "";
+    resetViewOnly();
+
+    const u = buildUrlForFetch(1);
+    docCode.textContent = extractCode(u) || extractCode(baseUrl.value||"") || "—";
+
+    try{
+      const {json, rawText} = await fetchJson(u);
+      raw.textContent = JSON.stringify(json, null, 2);
+
+      // columns
+      const rows = Array.isArray(json.data) ? json.data : [];
+      state.columns = collectColumns(rows);
+      scanFieldsDone.textContent = String(state.columns.length);
+
+      // defaults for table columns: показываем сразу
+      if (!state.selectedColumns.length) state.selectedColumns = [...state.columns];
+
+      // meta + render
+      renderTable(json);
+
+      // пометка для фильтров: справочник ещё не собран
+      state.filters.forEach(f=>f.dictReady=false);
+      renderFilters();
+
+      setMsgTop("Данные обработаны: колонки=" + state.columns.length, true);
+    }catch(e){
+      err.textContent = " · " + (e.message || e);
+    }
+  }
+
+  // ===== Выполнить запрос (таблица) =====
+  async function runQuery(targetPageNum1){
+    setMsgTop("");
+    err.textContent = "";
+    resetViewOnly();
+
+    const p = Number.isFinite(targetPageNum1) ? targetPageNum1 : (+pageNum.value || 1);
+    if (p < 1) { pageNum.value = "1"; }
+
+    let u;
+    try{
+      u = buildUrlForFetch(p);
+    }catch(e){
+      err.textContent = " · " + (e.message || e);
+      return;
+    }
+
+    docCode.textContent = extractCode(u) || extractCode(baseUrl.value||"") || "—";
+
+    try{
+      const {json} = await fetchJson(u);
+      raw.textContent = JSON.stringify(json, null, 2);
+
+      // если колонки ещё не собирали — соберём из первого ответа
+      if (!state.columns.length){
+        const rows = Array.isArray(json.data) ? json.data : [];
+        state.columns = collectColumns(rows);
+        scanFieldsDone.textContent = String(state.columns.length);
+        if (!state.selectedColumns.length) state.selectedColumns = [...state.columns];
+        renderFilters();
+      }
+
+      renderTable(json);
+
+      // если после рендера пусто, но raw есть — значит colsToUse пуст или data не массив
+      if (Array.isArray(json.data) && json.data.length && !tbody.querySelector("tr td")){
+        err.textContent = " · Таблица не построена (проверьте колонки/режим «Все»).";
+      }
+    }catch(e){
+      err.textContent = " · " + (e.message || e);
+    }
+  }
+
+  // ===== Скан значений для справочника (по выбранным страницам) =====
+  async function scanValues(){
+    scanMsg.textContent = "";
+    err.textContent = "";
+
+    if (!baseUrl.value.trim()){
+      scanMsg.textContent = "Источник (URL) пуст.";
+      return;
+    }
+    if (!state.columns.length){
+      scanMsg.textContent = "Сначала нажмите «Обработать данные», чтобы получить колонки.";
+      return;
+    }
+
+    const pages = Math.max(1, parseInt(scanPages.value,10) || 1);
+    const delay = Math.max(0, parseInt(scanDelay.value,10) || 0);
+
+    // сбрасываем dict
+    state.dict = new Map();
+    for (const c of state.columns){
+      state.dict.set(c, new Set());
+    }
+
+    // сканим первые N страниц с текущими params, но без data-фильтров (иначе список может быть сужен)
+    const savedFilters = JSON.parse(JSON.stringify(state.filters));
+    state.filters.forEach(f => f.selectedValues = []); // временно обнулим выбор
+
+    try{
+      for (let p=1;p<=pages;p++){
+        const u = buildUrlForFetch(p);
+        const {json} = await fetchJson(u);
+        const rows = Array.isArray(json.data) ? json.data : [];
+        for (const r of rows){
+          const flat = flattenOnce(r);
+          for (const [k,v] of Object.entries(flat)){
+            const s = String(v ?? "").trim();
+            if (!s) continue;
+            const set = state.dict.get(k);
+            if (set) set.add(s);
+          }
+        }
+        if (delay) await new Promise(res => setTimeout(res, delay));
+      }
+
+      // отметим готовность для фильтров
+      state.filters.forEach(f=>f.dictReady=true);
+      renderFilters();
+      scanMsg.textContent = "Справочники значений собраны (по выборке страниц: " + pages + ").";
+    }catch(e){
+      scanMsg.textContent = "Ошибка сбора: " + (e.message || e);
+    }finally{
+      // вернуть фильтры
+      state.filters = savedFilters;
+      renderFilters();
+    }
+  }
+
+  // ===== Модалка выбора значений =====
+  function escAttr(s){
+    return String(s ?? "").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  }
+  function unescAttr(s){
+    // data-x хранит уже экранированный — обратно простейшим образом
+    return String(s ?? "").replace(/&quot;/g,'"').replace(/&#39;/g,"'");
+  }
+
+  function openModalForFilter(filterIdx){
+    const f = state.filters[filterIdx];
+    const col = f.colKey;
+    if (!col) return;
+
+    const set = state.dict.get(col);
+    const values = set ? Array.from(set) : [];
+    // если dict ещё не собран — покажем только то, что есть в текущей странице (из lastJson)
+    let fallback = [];
+    if (!values.length && state.lastJson && Array.isArray(state.lastJson.data)){
+      for (const r of state.lastJson.data){
+        const flat = flattenOnce(r);
+        const s = String(flat[col] ?? "").trim();
+        if (s && !fallback.includes(s)) fallback.push(s);
+      }
+    }
+
+    const list = values.length ? values : fallback;
+
+    state.modalCtx = {
+      filterIdx,
+      col,
+      label: columnLabel(col),
+      list,
+      selected: new Set((f.selectedValues||[]).map(String))
+    };
+
+    modalTitle.textContent = "Выбор значений";
+    modalSub.textContent = (state.modalCtx.label + " (" + col + ")") + (values.length ? " · справочник" : " · из текущей страницы");
+    modalSearch.value = "";
+    renderModalList();
+    modalOverlay.style.display = "flex";
+    modalSearch.focus();
+  }
+
+  function renderModalList(){
+    const ctx = state.modalCtx;
+    if (!ctx) return;
+    const q = (modalSearch.value||"").trim().toLowerCase();
+    const list = ctx.list || [];
+
+    const filtered = q ? list.filter(v => String(v).toLowerCase().includes(q)) : list;
+
+    if (!filtered.length){
+      modalList.innerHTML = `<div class="muted">Ничего не найдено.</div>`;
+      return;
+    }
+
+    modalList.innerHTML = filtered.slice(0, 5000).map(v=>{
+      const s = String(v);
+      const checked = ctx.selected.has(s);
+      return `
+        <div class="listRow">
+          <div class="cbWrap"><input type="checkbox" data-v="${escAttr(s)}" ${checked ? "checked":""}></div>
+          <div class="valWrap">
+            <div class="valMain">${esc(s)}</div>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    modalList.querySelectorAll('input[type="checkbox"]').forEach(cb=>{
+      cb.addEventListener("change", ()=>{
+        const v = unescAttr(cb.getAttribute("data-v"));
+        if (cb.checked) ctx.selected.add(v);
+        else ctx.selected.delete(v);
+      });
+    });
+  }
+
+  modalSearch.addEventListener("input", renderModalList);
+
+  modalSelectAll.addEventListener("click", ()=>{
+    const ctx = state.modalCtx;
+    if (!ctx) return;
+    const q = (modalSearch.value||"").trim().toLowerCase();
+    const list = ctx.list || [];
+    const filtered = q ? list.filter(v => String(v).toLowerCase().includes(q)) : list;
+    filtered.forEach(v => ctx.selected.add(String(v)));
+    renderModalList();
+  });
+
+  modalClearAll.addEventListener("click", ()=>{
+    const ctx = state.modalCtx;
+    if (!ctx) return;
+    ctx.selected.clear();
+    renderModalList();
+  });
+
+  modalCancel.addEventListener("click", closeModal);
+  modalOverlay.addEventListener("click", (e)=>{
+    if (e.target === modalOverlay) closeModal();
+  });
+
+  modalApply.addEventListener("click", ()=>{
+    const ctx = state.modalCtx;
+    if (!ctx) return;
+    state.filters[ctx.filterIdx].selectedValues = Array.from(ctx.selected);
+    closeModal();
+    renderFilters();
+  });
+
+  function closeModal(){
+    state.modalCtx = null;
+    modalOverlay.style.display = "none";
+  }
+
+  // ===== Экспорт =====
+  btnExportFilters.addEventListener("click", ()=>{
+    const payload = {
+      baseUrl: baseUrl.value || "",
+      defaults: {
+        sortField: defSortField.value || "",
+        sortDir: defSortDir.value || "",
+        offset: defOffset.value || "",
+        blocks: defBlocks.value || ""
+      },
+      page: {
+        pageNum: +pageNum.value || 1,
+        pageSize: pageSize.value
+      },
+      params: state.params.map(p=>({key:p.key, value:p.value})),
+      filters: state.filters.map(f=>({
+        column: f.colKey,
+        filterKey: f.colKey ? colToFilterKey(f.colKey) : "",
+        values: f.selectedValues || []
+      })),
+      columns: {
+        mode: colsMode.value,
+        selected: state.selectedColumns
+      }
+    };
+    downloadJson(makePrefix()+"_filters.json", payload);
+  });
+
+  btnExportSnapshot.addEventListener("click", ()=>{
+    const payload = {
+      when: new Date().toISOString(),
+      code: extractCode(baseUrl.value||"") || "",
+      currentRequest: safeBuildUrl(),
+      ui: {
+        baseUrl: baseUrl.value || "",
+        pageSize: pageSize.value,
+        pageNum: +pageNum.value || 1,
+        defaults: {
+          sortField: defSortField.value || "",
+          sortDir: defSortDir.value || "",
+          offset: defOffset.value || "",
+          blocks: defBlocks.value || ""
+        }
+      },
+      params: state.params,
+      filters: state.filters,
+      columns: {
+        mode: colsMode.value,
+        selectedColumns: state.selectedColumns,
+        allColumns: state.columns
+      },
+      lastMeta: {
+        recordCount: state.meta.recordCount,
+        pageCount: state.meta.pageCount,
+        pageNum: state.meta.pageNum,
+        pageSize: state.meta.pageSize
+      }
+    };
+    downloadJson(makePrefix()+"_snapshot.json", payload);
+  });
+
+  btnExportCsv.addEventListener("click", ()=>{
+    if (!state.lastJson || !Array.isArray(state.lastJson.data)){
+      alert("Нет данных для экспорта. Сначала выполните запрос.");
+      return;
+    }
+    const rows = state.lastJson.data;
+    const colsToUse = (colsMode.value === "all") ? state.columns : (state.selectedColumns.length ? state.selectedColumns : state.columns);
+    const lines = [];
+    lines.push(colsToUse.join(","));
+    for (const r of rows){
+      const flat = flattenOnce(r);
+      lines.push(colsToUse.map(c=>csvEsc(flat[c] ?? "")).join(","));
+    }
+    downloadCsv(makePrefix()+"_page_"+(+pageNum.value||1)+".csv", lines.join("\r\n"));
+  });
+
+  function safeBuildUrl(){
+    try{
+      return buildUrlForFetch(+pageNum.value||1);
+    }catch(e){
+      return "";
+    }
+  }
+
+  function makePrefix(){
+    const code = extractCode(baseUrl.value||"") || "dataset";
+    return code.replace(/[^0-9A-Za-z_-]+/g,"_");
+  }
+
+  function csvEsc(s){
+    s = (s == null ? "" : String(s));
+    if (/[",\n]/.test(s)) s = '"' + s.replace(/"/g,'""') + '"';
+    return s;
+  }
+
+  function downloadCsv(name, content){
+    const blob = new Blob(["\uFEFF"+content], {type:"text/csv;charset=utf-8"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 500);
+  }
+  function downloadJson(name, obj){
+    const blob = new Blob([JSON.stringify(obj,null,2)], {type:"application/json;charset=utf-8"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 500);
+  }
+
+  // ===== Кнопки: действия =====
+  btnProcess.addEventListener("click", processData);
+
+  btnRunTop.addEventListener("click", ()=>{
+    runQuery(+pageNum.value||1);
+  });
+
+  btnRunBottom.addEventListener("click", ()=>{
+    runQuery(+pageNum.value||1);
+  });
+
+  btnGoPage.addEventListener("click", ()=>{
+    const p = Math.max(1, parseInt(pageNum.value,10) || 1);
+    pageNum.value = String(p);
+    runQuery(p);
+  });
+
+  btnPrev.addEventListener("click", ()=>{
+    const p = Math.max(1, (+pageNum.value||1) - 1);
+    pageNum.value = String(p);
+    runQuery(p);
+  });
+
+  btnNext.addEventListener("click", ()=>{
+    const p = (+pageNum.value||1) + 1;
+    pageNum.value = String(p);
+    runQuery(p);
+  });
+
+  btnScanValues.addEventListener("click", scanValues);
+
+  // «Все» в выпадающих: уже добавлено (pageSize). Для других селектов — «—» оставляем.
+  pageSize.addEventListener("change", ()=>{
+    // при смене pageSize запрос не выполняем автоматически — пользователь нажимает «Выполнить запрос/Пересобрать»
+  });
+
+  // Сброс
+  btnReset.addEventListener("click", ()=>{
+    setMsgTop("");
+    err.textContent = "";
+    tplMsg.textContent = "";
+    paramMsg.textContent = "";
+    scanMsg.textContent = "";
+    // сохраняем URL, но сбрасываем всё остальное
+    state.columns = [];
+    state.selectedColumns = [];
+    state.params = [];
+    state.filters = [];
+    state.dict = new Map();
+    state.lastJson = null;
+    state.meta = { recordCount:null, pageCount:null, pageNum:1, pageSize:100 };
+    pageNum.value = "1";
+    pageSize.value = "100";
+    colsMode.value = "selected";
+    defBlocks.value = "info,subbo,oktmo,outlay,territory";
+    defSortField.value = "";
+    defSortDir.value = "";
+    defOffset.value = "";
+    renderParams();
+    renderFilters();
+    resetViewOnly();
+  });
+
+  // ===== Инициализация =====
+  renderParams();
+  renderFilters();
+  resetViewOnly();
+
+})();
+</script>
+</body>
+</html>
